@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #fafaf9;
+  --foreground: #0a0a0a;
+  --accent-cream: #f5f3ed;
+  --accent-blue: #a8c5da;
+  --accent-pink: #f4c2c2;
+  --accent-green: #c3d6c7;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #fafaf9;
+    --accent-cream: #2a2a26;
+    --accent-blue: #3a4f5e;
+    --accent-pink: #5e3a3a;
+    --accent-green: #3a4a3e;
+  }
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-sans);
+}
