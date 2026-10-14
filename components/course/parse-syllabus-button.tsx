@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 interface ExtractedSyllabus {
+  documentType: 'academic_syllabus' | 'assignment_brief' | 'exam_paper' | 'course_material' | 'unknown';
   courseTitle?: string;
   courseDescription?: string;
   units: Array<{
@@ -102,6 +103,16 @@ export function ParseSyllabusButton({
   };
 
   if (draft) {
+    const documentTypeLabels = {
+      academic_syllabus: 'Academic Syllabus',
+      assignment_brief: 'Assignment/Project Brief',
+      exam_paper: 'Exam/Question Paper',
+      course_material: 'Course Material',
+      unknown: 'Unknown Document Type',
+    };
+
+    const documentTypeLabel = documentTypeLabels[draft.documentType] || 'Unknown';
+
     return (
       <div className="space-y-3">
         <div className="bg-yellow-50 border-2 border-yellow-400 rounded-lg p-4">
@@ -121,9 +132,12 @@ export function ParseSyllabusButton({
             </svg>
             <div className="flex-1">
               <h4 className="font-semibold text-yellow-900 mb-1">Draft Structure Ready</h4>
+              <p className="text-sm text-yellow-800 mb-1">
+                <span className="font-medium">Document Type:</span> {documentTypeLabel}
+              </p>
               <p className="text-sm text-yellow-800 mb-2">
-                Extracted {draft.units.length} units with{' '}
-                {draft.units.reduce((sum, u) => sum + u.topics.length, 0)} topics.
+                Extracted {draft.units.length} sections with{' '}
+                {draft.units.reduce((sum, u) => sum + u.topics.length, 0)} items.
                 {hasExisting && (
                   <span className="font-medium"> Saving will replace your existing structure.</span>
                 )}

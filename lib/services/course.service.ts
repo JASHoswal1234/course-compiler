@@ -14,8 +14,13 @@ export class CourseService {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('Error listing courses:', error);
-      throw new Error('Failed to fetch courses');
+      console.error('Error listing courses:', {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+      });
+      throw new Error(`Failed to fetch courses: ${error.message}`);
     }
 
     return data as Course[];
@@ -38,8 +43,13 @@ export class CourseService {
         // Not found
         return null;
       }
-      console.error('Error fetching course:', error);
-      throw new Error('Failed to fetch course');
+      console.error('Error fetching course:', {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+      });
+      throw new Error(`Failed to fetch course: ${error.message}`);
     }
 
     return data as Course;
@@ -64,8 +74,13 @@ export class CourseService {
       .single();
 
     if (error) {
-      console.error('Error creating course:', error);
-      throw new Error('Failed to create course');
+      console.error('Error creating course:', {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+      });
+      throw new Error(`Failed to create course: ${error.message}`);
     }
 
     return course as Course;
@@ -91,8 +106,13 @@ export class CourseService {
       .single();
 
     if (error) {
-      console.error('Error updating course:', error);
-      throw new Error('Failed to update course');
+      console.error('Error updating course:', {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+      });
+      throw new Error(`Failed to update course: ${error.message}`);
     }
 
     return course as Course;
@@ -110,8 +130,13 @@ export class CourseService {
       .eq('id', courseId);
 
     if (error) {
-      console.error('Error deleting course:', error);
-      throw new Error('Failed to delete course');
+      console.error('Error deleting course:', {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+      });
+      throw new Error(`Failed to delete course: ${error.message}`);
     }
   }
 }

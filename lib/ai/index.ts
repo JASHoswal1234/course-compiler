@@ -14,7 +14,7 @@ export function createAIProvider(): AIProvider {
 
   return new GeminiProvider({
     apiKey,
-    defaultModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    defaultModel: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
     timeout: 60000,
     maxRetries: 3,
     retryDelay: 1000,

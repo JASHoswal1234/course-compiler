@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CourseService } from "@/lib/services/course.service";
 import { DocumentService } from "@/lib/services/document.service";
 import { SyllabusService } from "@/lib/services/syllabus.service";
+import { getDocumentTypeName } from "@/lib/utils/document-labels";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { CourseDetailHeader } from "@/components/course/course-detail-header";
 import { CourseActions } from "@/components/course/course-actions";
@@ -78,6 +79,7 @@ export default async function CourseDetailPage({
                   orderIndex: topic.order_index,
                 })),
               }))}
+              documentType={structure.documentType}
               hasCompletedDocuments={hasCompletedDocuments}
             />
           </div>
@@ -94,6 +96,12 @@ export default async function CourseDetailPage({
                   <span className="text-gray-600">Status:</span>
                   <span className="ml-2 font-medium capitalize">{course.status}</span>
                 </div>
+                {structure.documentType && (
+                  <div>
+                    <span className="text-gray-600">Document Type:</span>
+                    <span className="ml-2 font-medium">{getDocumentTypeName(structure.documentType)}</span>
+                  </div>
+                )}
                 {course.subject && (
                   <div>
                     <span className="text-gray-600">Subject:</span>

@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenerativeAI, TaskType } from '@google/generative-ai';
 import type { z } from 'zod';
 import type {
   AIProvider,
@@ -21,7 +21,7 @@ export class GeminiProvider implements AIProvider {
     this.client = new GoogleGenerativeAI(config.apiKey);
     this.config = {
       apiKey: config.apiKey,
-      defaultModel: config.defaultModel || 'gemini-1.5-flash',
+      defaultModel: config.defaultModel || 'gemini-3.8-flash',
       timeout: config.timeout || 60000,
       maxRetries: config.maxRetries || 3,
       retryDelay: config.retryDelay || 1000,
@@ -120,6 +120,22 @@ export class GeminiProvider implements AIProvider {
         // Validate against schema
         const validated = request.schema.safeParse(parsed);
         if (!validated.success) {
+          // Log detailed validation errors for debugging (without full content in production)
+          console.error('Schema validation failed:', {
+            attempt: attempt + 1,
+            issues: validated.error.issues.map((issue) => ({
+              path: issue.path.join('.'),
+              message: issue.message,
+              code: issue.code,
+              expected: 'expected' in issue ? issue.expected : undefined,
+              received: 'received' in issue ? issue.received : undefined,
+            })),
+            // Only log sample of data in production to avoid log bloat
+            dataSample: process.env.NODE_ENV === 'production' 
+              ? `${JSON.stringify(parsed).substring(0, 200)}...`
+              : JSON.stringify(parsed, null, 2),
+          });
+          
           throw new AIError(
             'AI response failed schema validation',
             'VALIDATION_ERROR',
@@ -160,21 +176,30 @@ export class GeminiProvider implements AIProvider {
   }
 
   async embed(request: EmbedRequest): Promise<EmbedResponse | null> {
+    // Use gemini-embedding-001 with 768 output dimensions to match database schema
+    // gemini-embedding-001 returns 3072 dimensions by default but supports
+    // Matryoshka Representation Learning (MRL) for configurable output dimensions
     const model = this.client.getGenerativeModel({
-      model: request.model || 'text-embedding-004',
+      model: request.model || 'gemini-embedding-001',
     });
 
     try {
       const results = await Promise.all(
         request.texts.map(async (text) => {
-          const result = await model.embedContent(text);
+          // The @google/generative-ai SDK types don't include outputDimensionality
+          // but the API supports it. Cast to any to pass the parameter.
+          const result = await model.embedContent({
+            content: { role: 'user', parts: [{ text }] },
+            taskType: TaskType.RETRIEVAL_DOCUMENT,
+            outputDimensionality: 768, // Match database vector(768) column
+          } as any);
           return result.embedding.values;
         })
       );
 
       return {
         embeddings: results,
-        model: request.model || 'text-embedding-004',
+        model: request.model || 'gemini-embedding-001',
         dimension: results[0]?.length || 768,
       };
     } catch (error) {

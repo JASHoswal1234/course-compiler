@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS document_chunks (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   document_id uuid NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
   content text NOT NULL,
-  embedding vector(768),
+  embedding extensions.vector(768),
   metadata jsonb NOT NULL DEFAULT '{}',
   created_at timestamptz NOT NULL DEFAULT now()
 );

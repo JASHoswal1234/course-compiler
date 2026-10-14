@@ -49,6 +49,7 @@ export async function GET(
           orderIndex: topic.order_index,
         })),
       })),
+      documentType: structure.documentType,
     });
   } catch (error) {
     console.error('Error fetching course structure:', error);

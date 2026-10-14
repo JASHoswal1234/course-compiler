@@ -22,15 +22,18 @@ interface Unit {
 interface StructureSectionProps {
   courseId: string;
   initialUnits: Unit[];
+  documentType?: string | null;
   hasCompletedDocuments: boolean;
 }
 
 export function StructureSection({
   courseId,
   initialUnits,
+  documentType,
   hasCompletedDocuments,
 }: StructureSectionProps) {
   const [units, setUnits] = useState<Unit[]>(initialUnits);
+  const [currentDocumentType, setCurrentDocumentType] = useState<string | null | undefined>(documentType);
   const [refreshing, setRefreshing] = useState(false);
 
   const refreshStructure = useCallback(async () => {
@@ -40,6 +43,7 @@ export function StructureSection({
       if (response.ok) {
         const data = await response.json();
         setUnits(data.units);
+        setCurrentDocumentType(data.documentType);
       }
     } catch (err) {
       console.error('Failed to refresh structure:', err);
@@ -83,7 +87,12 @@ export function StructureSection({
         </div>
       </div>
 
-      <CourseStructure courseId={courseId} initialUnits={units} onRefresh={refreshStructure} />
+      <CourseStructure 
+        courseId={courseId} 
+        initialUnits={units} 
+        documentType={currentDocumentType}
+        onRefresh={refreshStructure} 
+      />
     </div>
   );
 }

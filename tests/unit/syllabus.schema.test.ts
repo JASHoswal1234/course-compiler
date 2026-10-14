@@ -95,6 +95,7 @@ describe('Syllabus Schema Validation', () => {
   describe('extractedSyllabusSchema', () => {
     it('should validate complete syllabus', () => {
       const syllabus = {
+        documentType: 'academic_syllabus' as const,
         courseTitle: 'Operating Systems',
         courseDescription: 'Introduction to OS concepts',
         units: [
@@ -111,6 +112,7 @@ describe('Syllabus Schema Validation', () => {
 
     it('should validate syllabus without course metadata', () => {
       const syllabus = {
+        documentType: 'academic_syllabus' as const,
         units: [
           {
             title: 'Process Management',
@@ -124,13 +126,30 @@ describe('Syllabus Schema Validation', () => {
     });
 
     it('should reject syllabus without units', () => {
-      const syllabus = { units: [] };
+      const syllabus = {
+        documentType: 'academic_syllabus' as const,
+        units: [],
+      };
+      const result = extractedSyllabusSchema.safeParse(syllabus);
+      expect(result.success).toBe(false);
+    });
+
+    it('should reject syllabus without documentType', () => {
+      const syllabus = {
+        units: [
+          {
+            title: 'Process Management',
+            topics: [{ title: 'Process States' }],
+          },
+        ],
+      };
       const result = extractedSyllabusSchema.safeParse(syllabus);
       expect(result.success).toBe(false);
     });
 
     it('should validate syllabus with multiple units', () => {
       const syllabus = {
+        documentType: 'academic_syllabus' as const,
         units: [
           {
             title: 'Unit 1',
@@ -145,6 +164,41 @@ describe('Syllabus Schema Validation', () => {
 
       const result = extractedSyllabusSchema.safeParse(syllabus);
       expect(result.success).toBe(true);
+    });
+
+    it('should validate assignment brief document type', () => {
+      const syllabus = {
+        documentType: 'assignment_brief' as const,
+        courseTitle: 'Software Project',
+        units: [
+          {
+            title: 'What to Build',
+            topics: [{ title: 'Core Features' }],
+          },
+        ],
+      };
+
+      const result = extractedSyllabusSchema.safeParse(syllabus);
+      expect(result.success).toBe(true);
+    });
+
+    it('should validate all document types', () => {
+      const types = ['academic_syllabus', 'assignment_brief', 'exam_paper', 'course_material', 'unknown'] as const;
+      
+      types.forEach(type => {
+        const syllabus = {
+          documentType: type,
+          units: [
+            {
+              title: 'Test Unit',
+              topics: [{ title: 'Test Topic' }],
+            },
+          ],
+        };
+
+        const result = extractedSyllabusSchema.safeParse(syllabus);
+        expect(result.success).toBe(true);
+      });
     });
   });
 

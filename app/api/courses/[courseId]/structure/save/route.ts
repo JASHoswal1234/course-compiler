@@ -66,11 +66,22 @@ export async function POST(
   } catch (error) {
     console.error('Error saving structure:', error);
 
+    // Enhanced error logging for Supabase errors
+    if (error && typeof error === 'object' && 'code' in error) {
+      const supabaseError = error as any;
+      console.error('Supabase error details:', {
+        code: supabaseError.code,
+        message: supabaseError.message,
+        details: supabaseError.details,
+        hint: supabaseError.hint,
+      });
+    }
+
     return NextResponse.json(
       {
         error: {
           code: 'INTERNAL_ERROR',
-          message: 'Failed to save structure',
+          message: error instanceof Error ? error.message : 'Failed to save structure',
           details: error instanceof Error ? error.message : undefined,
         },
       },

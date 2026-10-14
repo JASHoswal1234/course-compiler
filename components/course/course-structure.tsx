@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { getDocumentLabels } from '@/lib/utils/document-labels';
 
 interface Topic {
   id: string;
@@ -20,10 +21,11 @@ interface Unit {
 interface CourseStructureProps {
   courseId: string;
   initialUnits: Unit[];
+  documentType?: string | null;
   onRefresh: () => void;
 }
 
-export function CourseStructure({ courseId, initialUnits, onRefresh }: CourseStructureProps) {
+export function CourseStructure({ courseId, initialUnits, documentType, onRefresh }: CourseStructureProps) {
   const [units, setUnits] = useState<Unit[]>(initialUnits);
   const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
   const [editingTopicId, setEditingTopicId] = useState<string | null>(null);
@@ -32,6 +34,9 @@ export function CourseStructure({ courseId, initialUnits, onRefresh }: CourseStr
   const [addingUnit, setAddingUnit] = useState(false);
   const [addingTopicToUnit, setAddingTopicToUnit] = useState<string | null>(null);
   const [newItemTitle, setNewItemTitle] = useState('');
+
+  // Get contextual labels based on document type
+  const labels = getDocumentLabels(documentType);
 
   // Update local state when initialUnits changes
   useEffect(() => {
@@ -280,7 +285,7 @@ export function CourseStructure({ courseId, initialUnits, onRefresh }: CourseStr
               ) : (
                 <>
                   <h3 className="text-lg font-semibold">
-                    Unit {unit.orderIndex + 1}: {unit.title}
+                    {labels.unitLabel} {unit.orderIndex + 1}: {unit.title}
                   </h3>
                   {unit.description && (
                     <p className="text-sm text-gray-600 mt-1">{unit.description}</p>
@@ -323,7 +328,7 @@ export function CourseStructure({ courseId, initialUnits, onRefresh }: CourseStr
                 <button
                   onClick={() => handleEditUnit(unit)}
                   className="text-gray-600 hover:text-gray-900 p-1"
-                  title="Edit unit"
+                  title={`Edit ${labels.unitLabel.toLowerCase()}`}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -337,7 +342,7 @@ export function CourseStructure({ courseId, initialUnits, onRefresh }: CourseStr
                 <button
                   onClick={() => handleDeleteUnit(unit.id, unit.title)}
                   className="text-gray-600 hover:text-red-600 p-1"
-                  title="Delete unit"
+                  title={`Delete ${labels.unitLabel.toLowerCase()}`}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -384,12 +389,15 @@ export function CourseStructure({ courseId, initialUnits, onRefresh }: CourseStr
                   </div>
                 ) : (
                   <>
-                    <div className="flex-1">
+                    <a
+                      href={`/dashboard/topics/${topic.id}`}
+                      className="flex-1 cursor-pointer hover:text-blue-600"
+                    >
                       <span className="text-sm font-medium">{topic.title}</span>
                       {topic.description && (
                         <p className="text-xs text-gray-600 mt-0.5">{topic.description}</p>
                       )}
-                    </div>
+                    </a>
                     <div className="flex gap-2">
                       <button
                         onClick={() => handleReorderTopic(unit.id, topic.id, 'up')}
@@ -434,7 +442,7 @@ export function CourseStructure({ courseId, initialUnits, onRefresh }: CourseStr
                       <button
                         onClick={() => handleEditTopic(topic)}
                         className="text-gray-600 hover:text-gray-900 p-1"
-                        title="Edit topic"
+                        title={`Edit ${labels.topicLabel.toLowerCase()}`}
                       >
                         <svg
                           className="w-3 h-3"
@@ -453,7 +461,7 @@ export function CourseStructure({ courseId, initialUnits, onRefresh }: CourseStr
                       <button
                         onClick={() => handleDeleteTopic(topic.id, topic.title)}
                         className="text-gray-600 hover:text-red-600 p-1"
-                        title="Delete topic"
+                        title={`Delete ${labels.topicLabel.toLowerCase()}`}
                       >
                         <svg
                           className="w-3 h-3"
@@ -481,7 +489,7 @@ export function CourseStructure({ courseId, initialUnits, onRefresh }: CourseStr
                   type="text"
                   value={newItemTitle}
                   onChange={(e) => setNewItemTitle(e.target.value)}
-                  placeholder="Topic title..."
+                  placeholder={`${labels.topicLabel} title...`}
                   className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm"
                   disabled={saving}
                   autoFocus
@@ -517,7 +525,7 @@ export function CourseStructure({ courseId, initialUnits, onRefresh }: CourseStr
                     d="M12 4v16m8-8H4"
                   />
                 </svg>
-                Add Topic
+                Add {labels.topicLabel}
               </button>
             )}
           </div>
@@ -531,7 +539,7 @@ export function CourseStructure({ courseId, initialUnits, onRefresh }: CourseStr
               type="text"
               value={newItemTitle}
               onChange={(e) => setNewItemTitle(e.target.value)}
-              placeholder="Unit title..."
+              placeholder={`${labels.unitLabel} title...`}
               className="flex-1 px-3 py-2 border border-gray-300 rounded"
               disabled={saving}
               autoFocus
@@ -541,7 +549,7 @@ export function CourseStructure({ courseId, initialUnits, onRefresh }: CourseStr
               disabled={saving || !newItemTitle.trim()}
               className="px-4 py-2 bg-black text-white rounded text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
             >
-              Add Unit
+              Add {labels.unitLabel}
             </button>
             <button
               onClick={() => {
@@ -568,7 +576,7 @@ export function CourseStructure({ courseId, initialUnits, onRefresh }: CourseStr
               d="M12 4v16m8-8H4"
             />
           </svg>
-          Add Unit
+          Add {labels.unitLabel}
         </button>
       )}
     </div>

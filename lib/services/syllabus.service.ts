@@ -57,26 +57,48 @@ export class SyllabusService {
       throw new Error('No text content found in documents');
     }
 
-    // Use AI to extract syllabus structure
+    // Use AI to extract document structure
     const aiProvider = createAIProvider();
 
-    const systemPrompt = `You are an expert at analyzing academic syllabi and course materials. Extract the course structure from the provided text.
+    const systemPrompt = `You are an expert at analyzing educational documents and extracting their structure.
 
-Rules:
-1. Identify all major units/modules/chapters as separate units
-2. For each unit, extract all topics/subtopics that are explicitly mentioned
-3. Preserve the original wording from the syllabus as much as possible
-4. Do not invent topics that are not mentioned in the source material
-5. If a course title or description is present, extract it
-6. Order units and topics as they appear in the syllabus
-7. For unit descriptions, include key themes or learning objectives if mentioned
-8. For topic descriptions, include brief context if available
+DOCUMENT TYPE CLASSIFICATION:
+First, classify the document type:
+- academic_syllabus: Course syllabus with units/modules/weeks and topics, learning objectives, schedule
+- assignment_brief: Project/assignment description with requirements, deliverables, submission details
+- exam_paper: Exam questions, test papers, quiz materials
+- course_material: Lecture notes, readings, reference materials
+- unknown: Cannot determine or mixed content
 
-Output format: JSON with courseTitle, courseDescription (optional), and units array.
-Each unit has title, description (optional), and topics array.
-Each topic has title and description (optional).`;
+STRUCTURE EXTRACTION RULES:
+1. PRESERVE the original section headings and organization from the document
+2. For academic syllabi: Extract units/modules/chapters and their topics
+3. For assignment briefs: Preserve sections like "Requirements", "What to Build", "Submission Details", etc.
+4. For exam papers: Extract question sections, parts, and sub-parts
+5. For course materials: Extract chapter/section structure
+6. DO NOT invent content that is not in the source
+7. DO NOT force assignment briefs into academic unit/topic structure
+8. Preserve original terminology (e.g., "Requirements" not "Topics")
+9. Include descriptions where they provide meaningful context
+10. Order sections as they appear in the document
 
-    const prompt = `Extract the course structure from this syllabus/course material:\n\n${combinedText.substring(0, 30000)}`; // Limit to ~30k chars to stay within context
+OUTPUT STRUCTURE:
+- documentType: The classified type
+- courseTitle: Extract if present (e.g., course name, assignment title, exam title)
+- courseDescription: Brief overview if present
+- units: Array of top-level sections (preserve original section names)
+  - title: Section heading from document (e.g., "Requirements", "Unit 1", "Part A")
+  - description: Section description or context if available
+  - topics: Array of sub-sections or items
+    - title: Sub-section or item name
+    - description: Details or context
+
+EXAMPLES:
+Academic Syllabus → units: ["Unit 1: Introduction", "Unit 2: Advanced Topics"]
+Assignment Brief → units: ["What to Build", "Requirements", "Submission Details"]
+Exam Paper → units: ["Part A: Multiple Choice", "Part B: Short Answer"]`;
+
+    const prompt = `Analyze and extract the structure from this document:\n\n${combinedText.substring(0, 30000)}`; // Limit to ~30k chars
 
     const result = await aiProvider.generateStructured({
       prompt,
@@ -109,15 +131,24 @@ Each topic has title and description (optional).`;
       })),
     }));
 
-    // Call RPC function for atomic save
+    // Call RPC function for atomic save with document_type
     const { data, error } = await supabase.rpc('save_course_structure', {
       p_course_id: courseId,
       p_units: unitsData,
+      p_document_type: syllabus.documentType,
     });
 
     if (error) {
-      console.error('Error saving structure:', error);
-      throw new Error('Failed to save course structure');
+      console.error('RPC save_course_structure error:', {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+        courseId,
+        unitsCount: unitsData.length,
+        topicsCount: unitsData.reduce((sum, u) => sum + (u.topics?.length || 0), 0),
+      });
+      throw new Error(`Failed to save course structure: ${error.message}`);
     }
 
     // Update course title/description if provided
@@ -140,8 +171,20 @@ Each topic has title and description (optional).`;
    */
   static async getCourseStructure(courseId: string): Promise<{
     units: Array<Unit & { topics: Topic[] }>;
+    documentType?: string | null;
   }> {
     const supabase = await createClient();
+
+    // Get course document_type
+    const { data: course, error: courseError } = await supabase
+      .from('courses')
+      .select('document_type')
+      .eq('id', courseId)
+      .single();
+
+    if (courseError) {
+      console.error('Error fetching course document_type:', courseError);
+    }
 
     // Get units
     const { data: units, error: unitsError } = await supabase
@@ -155,7 +198,7 @@ Each topic has title and description (optional).`;
     }
 
     if (!units || units.length === 0) {
-      return { units: [] };
+      return { units: [], documentType: course?.document_type };
     }
 
     // Get topics for all units
@@ -175,7 +218,10 @@ Each topic has title and description (optional).`;
       topics: (topics || []).filter((topic) => topic.unit_id === unit.id),
     }));
 
-    return { units: unitsWithTopics as Array<Unit & { topics: Topic[] }> };
+    return { 
+      units: unitsWithTopics as Array<Unit & { topics: Topic[] }>,
+      documentType: course?.document_type
+    };
   }
 
   /**

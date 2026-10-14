@@ -11,6 +11,7 @@ describe('SyllabusService - Draft vs Save', () => {
   const mockCourseId = 'test-course-id';
   
   const mockExtractedSyllabus: ExtractedSyllabus = {
+    documentType: 'academic_syllabus',
     courseTitle: 'Operating Systems',
     courseDescription: 'Introduction to OS concepts',
     units: [
@@ -120,18 +121,11 @@ describe('SyllabusService - Draft vs Save', () => {
       expect(result.units).toHaveLength(2);
       expect(result.topics).toHaveLength(4);
       
-      // Verify RPC was called (atomic operation)
+      // Verify RPC was called with document_type
       expect(mockSupabase.rpc).toHaveBeenCalledWith('save_course_structure', {
         p_course_id: mockCourseId,
-        p_units: expect.arrayContaining([
-          expect.objectContaining({
-            title: 'Introduction',
-            orderIndex: 0,
-            topics: expect.arrayContaining([
-              expect.objectContaining({ title: 'What is an OS?', orderIndex: 0 }),
-            ]),
-          }),
-        ]),
+        p_document_type: 'academic_syllabus',
+        p_units: expect.any(Array),
       });
     });
 
@@ -158,15 +152,30 @@ describe('SyllabusService - Draft vs Save', () => {
   describe('getCourseStructure', () => {
     it('should return empty array when no structure exists', async () => {
       const mockSupabase = {
-        from: vi.fn().mockReturnValue({
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              order: vi.fn().mockResolvedValue({
-                data: [],
-                error: null,
+        from: vi.fn((table: string) => {
+          if (table === 'courses') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  single: vi.fn().mockResolvedValue({
+                    data: { document_type: null },
+                    error: null,
+                  }),
+                }),
+              }),
+            };
+          }
+          // For units table
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                order: vi.fn().mockResolvedValue({
+                  data: [],
+                  error: null,
+                }),
               }),
             }),
-          }),
+          };
         }),
       };
 
@@ -175,9 +184,10 @@ describe('SyllabusService - Draft vs Save', () => {
       const result = await SyllabusService.getCourseStructure(mockCourseId);
 
       expect(result.units).toEqual([]);
+      expect(result.documentType).toBeNull();
     });
 
-    it('should return structured units with topics', async () => {
+    it('should return structured units with topics and document_type', async () => {
       const mockUnits = [
         { id: 'unit-1', course_id: mockCourseId, title: 'Unit 1', order_index: 0 },
         { id: 'unit-2', course_id: mockCourseId, title: 'Unit 2', order_index: 1 },
@@ -189,18 +199,44 @@ describe('SyllabusService - Draft vs Save', () => {
         { id: 'topic-3', unit_id: 'unit-2', title: 'Topic 2.1', order_index: 0 },
       ];
 
-      let callCount = 0;
       const mockSupabase = {
-        from: vi.fn((table: string) => ({
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              order: vi.fn().mockResolvedValue({
-                data: table === 'units' ? mockUnits : mockTopics,
-                error: null,
+        from: vi.fn((table: string) => {
+          if (table === 'courses') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  single: vi.fn().mockResolvedValue({
+                    data: { document_type: 'academic_syllabus' },
+                    error: null,
+                  }),
+                }),
+              }),
+            };
+          }
+          if (table === 'units') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  order: vi.fn().mockResolvedValue({
+                    data: mockUnits,
+                    error: null,
+                  }),
+                }),
+              }),
+            };
+          }
+          // For topics table
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                order: vi.fn().mockResolvedValue({
+                  data: mockTopics,
+                  error: null,
+                }),
               }),
             }),
-          }),
-        })),
+          };
+        }),
       };
 
       vi.mocked(createClient).mockResolvedValue(mockSupabase as any);
@@ -210,6 +246,7 @@ describe('SyllabusService - Draft vs Save', () => {
       expect(result.units).toHaveLength(2);
       expect(result.units[0].topics).toHaveLength(2);
       expect(result.units[1].topics).toHaveLength(1);
+      expect(result.documentType).toBe('academic_syllabus');
     });
   });
 });

@@ -5,6 +5,26 @@ import { z } from 'zod';
  * Used for AI-powered syllabus parsing
  */
 
+// Document type classification
+export const documentTypeSchema = z.enum([
+  'academic_syllabus',
+  'assignment_brief',
+  'exam_paper',
+  'course_material',
+  'unknown',
+]);
+
+export type DocumentType = z.infer<typeof documentTypeSchema>;
+
+// Document classification result
+export const documentClassificationSchema = z.object({
+  documentType: documentTypeSchema,
+  confidence: z.enum(['high', 'medium', 'low']),
+  reasoning: z.string().optional(),
+});
+
+export type DocumentClassification = z.infer<typeof documentClassificationSchema>;
+
 // Topic schema
 export const extractedTopicSchema = z.object({
   title: z.string().min(1).max(200),
@@ -22,8 +42,9 @@ export const extractedUnitSchema = z.object({
 
 export type ExtractedUnit = z.infer<typeof extractedUnitSchema>;
 
-// Full syllabus structure
+// Full syllabus structure with classification
 export const extractedSyllabusSchema = z.object({
+  documentType: documentTypeSchema,
   courseTitle: z.string().min(1).max(200).optional(),
   courseDescription: z.string().optional(),
   units: z.array(extractedUnitSchema).min(1),

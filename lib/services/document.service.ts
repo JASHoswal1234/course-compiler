@@ -1,8 +1,55 @@
 import { createClient } from '@/lib/supabase/server';
 import type { Document } from '@/lib/schemas/document';
-import * as pdfParse from 'pdf-parse';
+import { createAIProvider } from '@/lib/ai';
+import { extractText, getDocumentProxy } from 'unpdf';
+
+interface DocumentChunk {
+  content: string;
+  metadata: {
+    page?: number;
+    section?: string;
+    startChar: number;
+    endChar: number;
+  };
+}
 
 export class DocumentService {
+  /**
+   * Chunk text into ~800 token pieces with 100 token overlap
+   * Approximation: 1 token ≈ 0.75 words, so 800 tokens ≈ 600 words
+   */
+  private static chunkText(text: string, metadata: Record<string, unknown>): DocumentChunk[] {
+    const CHUNK_SIZE = 600; // words (≈800 tokens)
+    const OVERLAP = 75; // words (≈100 tokens)
+
+    const words = text.split(/\s+/);
+    const chunks: DocumentChunk[] = [];
+    let startIdx = 0;
+
+    while (startIdx < words.length) {
+      const endIdx = Math.min(startIdx + CHUNK_SIZE, words.length);
+      const chunkWords = words.slice(startIdx, endIdx);
+      const chunkText = chunkWords.join(' ');
+
+      chunks.push({
+        content: chunkText,
+        metadata: {
+          page: metadata.pages as number | undefined,
+          startChar: startIdx,
+          endChar: endIdx,
+        },
+      });
+
+      // Move forward by CHUNK_SIZE - OVERLAP
+      startIdx += CHUNK_SIZE - OVERLAP;
+
+      // Prevent infinite loop on small text
+      if (endIdx === words.length) break;
+    }
+
+    return chunks;
+  }
+
   /**
    * Get all documents for a course
    */
@@ -208,7 +255,7 @@ export class DocumentService {
   }
 
   /**
-   * Extract text from PDF file
+   * Extract text from PDF file using unpdf (works across all runtimes without workers)
    */
   static async extractTextFromPDF(buffer: Buffer): Promise<{
     text: string;
@@ -216,19 +263,36 @@ export class DocumentService {
     metadata: Record<string, unknown>;
   }> {
     try {
-      const data = await (pdfParse as any).default(buffer);
+      // Use unpdf which is designed to work without workers
+      const pdf = await getDocumentProxy(new Uint8Array(buffer));
+      
+      // Extract text from all pages (mergePages: false returns array of strings)
+      const { totalPages, text: pageTexts } = await extractText(pdf, { mergePages: false });
+      
+      // pageTexts is string[] when mergePages is false
+      const fullText = Array.isArray(pageTexts) ? pageTexts.join('\n\n') : String(pageTexts);
 
       return {
-        text: data.text,
-        pages: data.numpages,
+        text: fullText,
+        pages: totalPages,
         metadata: {
-          pages: data.numpages,
-          info: data.info || {},
+          pages: totalPages,
+          pageInfo: Array.isArray(pageTexts) ? pageTexts.map((text, idx) => ({
+            num: idx + 1,
+            text: text.substring(0, 500), // Store first 500 chars per page
+          })) : [],
         },
       };
     } catch (error) {
-      console.error('Error extracting PDF text:', error);
-      throw new Error('Failed to extract text from PDF');
+      console.error('Error extracting PDF text:', {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        bufferSize: buffer.length,
+      });
+
+      // Provide more specific error message
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      throw new Error(`Failed to extract text from PDF: ${errorMessage}`);
     }
   }
 
@@ -263,7 +327,7 @@ export class DocumentService {
   }
 
   /**
-   * Process document: download, extract text, update database
+   * Process document: download, extract text, chunk, embed, update database
    */
   static async processDocument(documentId: string): Promise<Document> {
     const supabase = await createClient();
@@ -284,10 +348,14 @@ export class DocumentService {
       await this.updateDocumentStatus(documentId, 'processing');
 
       // Download file
+      console.log('Downloading file from storage:', document.storage_path);
       const buffer = await this.downloadFile(document.storage_path);
+      console.log('Downloaded file, buffer size:', buffer.length, 'bytes');
 
       // Extract text
+      console.log('Attempting PDF text extraction...');
       const { text, pages, metadata } = await this.extractTextFromPDF(buffer);
+      console.log('PDF extraction successful:', { pages, textLength: text.length });
 
       // Check if extraction yielded any text
       if (!text || text.trim().length === 0) {
@@ -299,12 +367,127 @@ export class DocumentService {
         throw new Error('No text extracted from PDF');
       }
 
-      // Update document with extracted content
-      return await this.updateDocumentContent(documentId, text, metadata);
+      // Clear existing chunks for reprocessing
+      const { error: deleteError } = await supabase
+        .from('document_chunks')
+        .delete()
+        .eq('document_id', documentId);
+
+      if (deleteError) {
+        console.error('Error clearing existing chunks:', deleteError);
+        // Continue anyway - insert will fail on conflict if any remain
+      }
+
+      // Chunk the text
+      const chunks = this.chunkText(text, metadata);
+
+      if (chunks.length === 0) {
+        await this.updateDocumentStatus(
+          documentId,
+          'failed',
+          'Failed to create chunks from extracted text'
+        );
+        throw new Error('No chunks created');
+      }
+
+      // Generate embeddings for all chunks
+      const aiProvider = createAIProvider();
+      const chunkTexts = chunks.map((c) => c.content);
+
+      let embeddings: number[][] = [];
+      try {
+        const embedResponse = await aiProvider.embed?.({
+          texts: chunkTexts,
+        });
+
+        if (!embedResponse || embedResponse.embeddings.length === 0) {
+          console.warn('No embeddings generated - storing chunks without embeddings');
+        } else {
+          embeddings = embedResponse.embeddings;
+          
+          // Validate embedding dimensions match database schema (768)
+          const EXPECTED_DIMENSION = 768;
+          const actualDimension = embeddings[0]?.length;
+          
+          if (actualDimension && actualDimension !== EXPECTED_DIMENSION) {
+            console.error('Embedding dimension mismatch:', {
+              expected: EXPECTED_DIMENSION,
+              actual: actualDimension,
+              embeddingCount: embeddings.length,
+              model: embedResponse.model,
+            });
+            throw new Error(
+              `Embedding dimension mismatch: expected ${EXPECTED_DIMENSION} dimensions, got ${actualDimension}. ` +
+              `Database schema uses vector(${EXPECTED_DIMENSION}). ` +
+              `Check AI provider embedding configuration.`
+            );
+          }
+          
+          console.log('Embeddings generated:', {
+            count: embeddings.length,
+            dimension: actualDimension,
+            model: embedResponse.model,
+          });
+        }
+      } catch (embedError) {
+        console.error('Error generating embeddings:', embedError);
+        
+        // Re-throw dimension mismatch errors - don't continue with wrong dimensions
+        if (embedError instanceof Error && embedError.message.includes('dimension mismatch')) {
+          throw embedError;
+        }
+        
+        console.warn('Continuing without embeddings - chunks will use text search only');
+      }
+
+      // Insert chunks with embeddings
+      const chunksToInsert = chunks.map((chunk, idx) => ({
+        document_id: documentId,
+        content: chunk.content,
+        embedding: embeddings[idx] || null,
+        metadata: chunk.metadata,
+      }));
+
+      const { error: insertError } = await supabase
+        .from('document_chunks')
+        .insert(chunksToInsert);
+
+      if (insertError) {
+        console.error('Error inserting chunks:', {
+          message: insertError.message,
+          code: insertError.code,
+          details: insertError.details,
+          hint: insertError.hint,
+          documentId,
+          chunkCount: chunksToInsert.length,
+          embeddingCount: embeddings.length,
+        });
+        await this.updateDocumentStatus(
+          documentId,
+          'failed',
+          `Failed to store document chunks: ${insertError.message}`
+        );
+        throw new Error(`Failed to insert chunks: ${insertError.message}`);
+      }
+
+      // Update document with extracted content and mark as completed
+      return await this.updateDocumentContent(documentId, text, {
+        ...metadata,
+        chunks_count: chunks.length,
+        embeddings_count: embeddings.length,
+      });
     } catch (error) {
-      // Update status to failed
+      // Update status to failed with detailed error message
       const errorMessage =
         error instanceof Error ? error.message : 'Unknown error during processing';
+      
+      console.error('Document processing failed:', {
+        documentId,
+        filename: document.filename,
+        error: errorMessage,
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      
       await this.updateDocumentStatus(documentId, 'failed', errorMessage);
       throw error;
     }

@@ -14,11 +14,46 @@ interface Document {
 interface DocumentListProps {
   courseId: string;
   initialDocuments: Document[];
+  onDocumentProcessed?: () => void;
 }
 
-export function DocumentList({ courseId, initialDocuments }: DocumentListProps) {
+export function DocumentList({ courseId, initialDocuments, onDocumentProcessed }: DocumentListProps) {
   const [documents, setDocuments] = useState<Document[]>(initialDocuments);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [processing, setProcessing] = useState<string | null>(null);
+
+  const handleProcess = async (documentId: string) => {
+    setProcessing(documentId);
+
+    try {
+      const response = await fetch(`/api/documents/${documentId}/process`, {
+        method: 'POST',
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error?.message || 'Failed to process document');
+      }
+
+      const result = await response.json();
+
+      // Update document in list
+      setDocuments(documents.map((doc) =>
+        doc.id === documentId
+          ? { ...doc, status: result.document.status, errorMessage: result.document.errorMessage || null }
+          : doc
+      ));
+
+      // Notify parent if callback provided
+      if (onDocumentProcessed) {
+        onDocumentProcessed();
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to process document');
+    } finally {
+      setProcessing(null);
+    }
+  };
 
   const handleDelete = async (documentId: string) => {
     if (!confirm('Are you sure you want to delete this document?')) {
@@ -108,21 +143,33 @@ export function DocumentList({ courseId, initialDocuments }: DocumentListProps) 
               </div>
             </div>
           </div>
-          <button
-            onClick={() => handleDelete(doc.id)}
-            disabled={deleting === doc.id}
-            className="ml-4 p-2 text-gray-400 hover:text-red-600 transition-colors disabled:opacity-50"
-            title="Delete document"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-              />
-            </svg>
-          </button>
+          <div className="flex items-center gap-2 ml-4">
+            {(doc.status === 'pending' || doc.status === 'failed') && (
+              <button
+                onClick={() => handleProcess(doc.id)}
+                disabled={processing === doc.id}
+                className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Process document"
+              >
+                {processing === doc.id ? 'Processing...' : 'Process'}
+              </button>
+            )}
+            <button
+              onClick={() => handleDelete(doc.id)}
+              disabled={deleting === doc.id || processing === doc.id}
+              className="p-2 text-gray-400 hover:text-red-600 transition-colors disabled:opacity-50"
+              title="Delete document"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                />
+              </svg>
+            </button>
+          </div>
         </div>
       ))}
     </div>

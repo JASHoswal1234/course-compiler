@@ -132,24 +132,37 @@ interface AIProviderConfig {
 
 ## Initial Provider: Gemini
 
-**Model Configuration:**
-- Default model: Use latest stable Gemini model (check Google AI Studio for current recommendation)
-- Fallback: `gemini-1.5-flash` for faster/cheaper operations
+**Model Configuration (as of October 2026):**
+- Default generation model: `gemini-3.8-flash` (stable, released September 2, 2026)
+- Default embedding model: `gemini-embedding-2` (stable, released April 22, 2026)
+- Embedding dimensions: 768 (matches database `vector(768)` column)
 - Configuration must be replaceable without code changes (env vars)
 
+**Official Documentation:**
+- Models: https://ai.google.dev/gemini-api/docs/models
+- Embeddings: https://ai.google.dev/gemini-api/docs/embeddings
+- Deprecations: https://ai.google.dev/gemini-api/docs/deprecations
+
+**Deprecated Models (DO NOT USE):**
+- ❌ `text-embedding-004` - Deprecated, shutdown date: January 14, 2026
+- ❌ `gemini-1.5-flash` - Superseded by newer versions
+- ❌ `gemini-2.5-flash` - Superseded by newer versions
+
 **Implementation Notes:**
-- Use `@google/generative-ai` SDK
+- Use `@google/generative-ai` SDK (version 0.24.1+)
 - Map Gemini-specific errors to `AIProviderError`
 - Handle rate limits with exponential backoff
-- Support structured output via function calling or JSON mode
+- Support structured output via JSON mode with Zod validation
 - Validate structured responses with Zod before returning
+- Embedding model auto-normalizes output to requested dimensions (no manual normalization needed)
 
 **Model Selection Strategy:**
-- Content generation: balanced model (quality + cost)
-- Diagram planning: balanced model
-- Evaluation: higher-quality model acceptable
-- Extraction: faster model acceptable
-- Defer model routing until data justifies optimization
+- Content generation: `gemini-3.8-flash` (balanced quality + cost)
+- Diagram planning: `gemini-3.8-flash` (balanced model)
+- Evaluation: Higher-quality model acceptable if needed
+- Extraction: Same model for consistency
+- Embeddings: `gemini-embedding-2` with 768 dimensions
+- Defer complex model routing until data justifies optimization
 
 ---
 
@@ -194,13 +207,26 @@ Persistence
 ### Embedding
 
 **Model:** Configurable via provider
-- Gemini: `text-embedding-004` or current recommended model
-- Dimension: 768 (adjust based on chosen model)
+- Gemini: `gemini-embedding-2` (stable, recommended, 768 dimensions)
+- Dimension: 768 (matches database `vector(768)` column)
+- Output dimensionality: Explicitly set to 768 in provider configuration
+
+**Deprecated Models:**
+- ❌ `text-embedding-004` - Deprecated, shutdown date: January 14, 2026
+- Existing embeddings from deprecated models must be regenerated
 
 **When to Embed:**
 - Document chunks after processing
 - User queries for retrieval
 - Do not embed: course structure, generated content, UI text
+
+**Migration Strategy for Deprecated Embeddings:**
+If you have existing embeddings generated with `text-embedding-004`:
+1. Embeddings from different models are incompatible (cannot mix in same corpus)
+2. All existing document chunks must be re-processed to regenerate embeddings
+3. Re-processing should be completed before January 14, 2026
+4. Dimension remains 768 (no schema changes needed)
+5. Regenerate by re-processing documents through the document processing pipeline
 
 ### Retrieval Parameters
 
