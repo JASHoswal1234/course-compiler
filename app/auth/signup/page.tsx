@@ -57,9 +57,9 @@ export default function SignUpPage() {
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center space-x-2 mb-6">
             <div className="w-10 h-10 bg-black rounded-md flex items-center justify-center">
-              <span className="text-white font-bold text-xl">C</span>
+              <span className="text-white font-bold text-xl">S</span>
             </div>
-            <span className="text-2xl font-semibold">Course Compiler</span>
+            <span className="text-2xl font-semibold">Syllo</span>
           </Link>
           <h1 className="text-3xl font-bold mt-4">Create your account</h1>
           <p className="text-gray-600 mt-2">Start compiling your courses</p>

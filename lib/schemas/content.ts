@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { diagramDSLSchema } from './diagram';
 
 /**
  * Content Schema
@@ -66,6 +67,8 @@ export const conceptContentSchema = z.object({
   // AI should NOT generate references - these are added by the service layer
   // based on retrieved source chunks
   references: z.array(aiGeneratedReferenceSchema).optional(),
+  // Diagrams: optional array of semantic diagram specifications
+  diagrams: z.array(diagramDSLSchema).optional(),
 });
 
 export type ConceptContent = z.infer<typeof conceptContentSchema>;

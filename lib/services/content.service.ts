@@ -228,10 +228,11 @@ CRITICAL RULES:
 6. ${options.includeExamples ? 'Include examples as structured objects with "title" and "description" fields, optionally with "explanation"' : 'Omit examples unless highly relevant'}
 7. ${options.includeCode ? 'Include code examples when applicable' : 'Omit code examples'}
 8. DO NOT generate the "references" field - source references are added automatically
-9. Leave optional fields undefined or omit them if they are not applicable rather than generating filler content
-10. Focus on exam-relevant material for the examAnswer field
-11. Do NOT invent facts, rules, or specific details that are not present in the source material
-12. If source material is insufficient for a field, omit that field rather than inventing information
+9. DO NOT generate the "diagrams" field - diagrams are added separately by the system
+10. Leave optional fields undefined or omit them if they are not applicable rather than generating filler content
+11. Focus on exam-relevant material for the examAnswer field
+12. Do NOT invent facts, rules, or specific details that are not present in the source material
+13. If source material is insufficient for a field, omit that field rather than inventing information
 
 FORMATTING RULES:
 - Use Markdown formatting for all text fields (definition, simpleExplanation, technicalExplanation, examAnswer)
@@ -258,7 +259,7 @@ SCHEMA REQUIREMENTS:
 - examples: array of objects with { title: string, description: string (markdown), explanation?: string (markdown) }
 - prerequisites, keyPoints, applications, advantages, disadvantages, limitations, commonMistakes, relatedTopics: arrays of plain strings (no markdown)
 - algorithm, pseudocode: plain text (no markdown)
-- Do NOT generate "references" field
+- Do NOT generate "references" or "diagrams" fields
 
 Only include information that is directly stated or clearly implied by the source material.`;
   }

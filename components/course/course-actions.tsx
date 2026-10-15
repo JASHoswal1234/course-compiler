@@ -36,16 +36,16 @@ export function CourseActions({ course }: CourseActionsProps) {
   };
 
   return (
-    <div className="bg-white rounded-lg border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] p-6">
-      <h3 className="text-lg font-semibold mb-4">Actions</h3>
+    <div className="bg-white rounded-2xl border-2 border-black/10 shadow-lg p-6">
+      <h3 className="text-lg font-display font-bold mb-4">actions.</h3>
       <div className="space-y-3">
-        <button className="w-full px-4 py-2 border-2 border-black rounded-md hover:bg-gray-50 transition-colors text-sm font-medium">
-          Edit Course
+        <button className="w-full px-4 py-3 border-2 border-black/20 rounded-xl hover:bg-black/5 transition-colors text-sm font-medium">
+          Edit Course Info
         </button>
         <button
           onClick={() => setShowConfirm(true)}
           disabled={deleting}
-          className="w-full px-4 py-2 border-2 border-red-500 text-red-600 rounded-md hover:bg-red-50 transition-colors text-sm font-medium disabled:opacity-50"
+          className="w-full px-4 py-3 border-2 border-coral text-black rounded-xl hover:bg-coral/10 transition-colors text-sm font-medium disabled:opacity-50"
         >
           {deleting ? "Deleting..." : "Delete Course"}
         </button>
@@ -53,23 +53,23 @@ export function CourseActions({ course }: CourseActionsProps) {
 
       {showConfirm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg border-2 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] w-full max-w-md p-6">
-            <h3 className="text-xl font-bold mb-2">Delete Course?</h3>
-            <p className="text-gray-600 mb-6">
+          <div className="bg-white rounded-2xl border-2 border-black/10 shadow-2xl w-full max-w-md p-8">
+            <h3 className="text-2xl font-display font-bold mb-3">delete course?</h3>
+            <p className="text-black/70 mb-6">
               This will permanently delete "{course.title}" and all associated documents and content. This action cannot be undone.
             </p>
             <div className="flex gap-3">
               <button
                 onClick={() => setShowConfirm(false)}
                 disabled={deleting}
-                className="flex-1 px-4 py-2 border-2 border-black rounded-md font-medium hover:bg-gray-50 transition-colors"
+                className="flex-1 px-4 py-3 border-2 border-black/20 rounded-xl font-medium hover:bg-black/5 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDelete}
                 disabled={deleting}
-                className="flex-1 bg-red-600 text-white px-4 py-2 rounded-md font-medium hover:bg-red-700 transition-colors disabled:bg-gray-400"
+                className="flex-1 bg-coral text-black px-4 py-3 rounded-xl font-medium hover:bg-coral/80 transition-colors disabled:bg-black/20"
               >
                 {deleting ? "Deleting..." : "Delete"}
               </button>

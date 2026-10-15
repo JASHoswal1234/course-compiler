@@ -34,6 +34,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
   const [addingUnit, setAddingUnit] = useState(false);
   const [addingTopicToUnit, setAddingTopicToUnit] = useState<string | null>(null);
   const [newItemTitle, setNewItemTitle] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
   // Get contextual labels based on document type
   const labels = getDocumentLabels(documentType);
@@ -55,6 +56,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
 
   const handleSaveUnit = async (unitId: string) => {
     setSaving(true);
+    setError(null);
     try {
       const response = await fetch(`/api/units/${unitId}`, {
         method: 'PATCH',
@@ -67,7 +69,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
       setEditingUnitId(null);
       onRefresh();
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to update unit');
+      setError(error instanceof Error ? error.message : 'Failed to update unit');
     } finally {
       setSaving(false);
     }
@@ -75,6 +77,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
 
   const handleSaveTopic = async (topicId: string) => {
     setSaving(true);
+    setError(null);
     try {
       const response = await fetch(`/api/topics/${topicId}`, {
         method: 'PATCH',
@@ -87,7 +90,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
       setEditingTopicId(null);
       onRefresh();
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to update topic');
+      setError(error instanceof Error ? error.message : 'Failed to update topic');
     } finally {
       setSaving(false);
     }
@@ -96,24 +99,26 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
   const handleDeleteUnit = async (unitId: string, unitTitle: string) => {
     if (!confirm(`Delete unit "${unitTitle}" and all its topics?`)) return;
 
+    setError(null);
     try {
       const response = await fetch(`/api/units/${unitId}`, { method: 'DELETE' });
       if (!response.ok) throw new Error('Failed to delete unit');
       onRefresh();
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to delete unit');
+      setError(error instanceof Error ? error.message : 'Failed to delete unit');
     }
   };
 
   const handleDeleteTopic = async (topicId: string, topicTitle: string) => {
     if (!confirm(`Delete topic "${topicTitle}"?`)) return;
 
+    setError(null);
     try {
       const response = await fetch(`/api/topics/${topicId}`, { method: 'DELETE' });
       if (!response.ok) throw new Error('Failed to delete topic');
       onRefresh();
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to delete topic');
+      setError(error instanceof Error ? error.message : 'Failed to delete topic');
     }
   };
 
@@ -121,6 +126,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
     if (!newItemTitle.trim()) return;
 
     setSaving(true);
+    setError(null);
     try {
       const response = await fetch(`/api/courses/${courseId}/units`, {
         method: 'POST',
@@ -137,7 +143,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
       setNewItemTitle('');
       onRefresh();
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to create unit');
+      setError(error instanceof Error ? error.message : 'Failed to create unit');
     } finally {
       setSaving(false);
     }
@@ -150,6 +156,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
     if (!unit) return;
 
     setSaving(true);
+    setError(null);
     try {
       const response = await fetch(`/api/units/${unitId}/topics`, {
         method: 'POST',
@@ -166,7 +173,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
       setNewItemTitle('');
       onRefresh();
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to create topic');
+      setError(error instanceof Error ? error.message : 'Failed to create topic');
     } finally {
       setSaving(false);
     }
@@ -180,6 +187,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
     if (newIndex < 0 || newIndex >= units.length) return;
 
     setSaving(true);
+    setError(null);
     try {
       const response = await fetch(`/api/units/${unitId}/reorder`, {
         method: 'PATCH',
@@ -190,7 +198,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
       if (!response.ok) throw new Error('Failed to reorder unit');
       onRefresh();
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to reorder unit');
+      setError(error instanceof Error ? error.message : 'Failed to reorder unit');
     } finally {
       setSaving(false);
     }
@@ -211,6 +219,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
     if (newIndex < 0 || newIndex >= unit.topics.length) return;
 
     setSaving(true);
+    setError(null);
     try {
       const response = await fetch(`/api/topics/${topicId}/reorder`, {
         method: 'PATCH',
@@ -221,7 +230,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
       if (!response.ok) throw new Error('Failed to reorder topic');
       onRefresh();
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to reorder topic');
+      setError(error instanceof Error ? error.message : 'Failed to reorder topic');
     } finally {
       setSaving(false);
     }
@@ -229,34 +238,60 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
 
   if (units.length === 0) {
     return (
-      <div className="text-center py-12 text-gray-500">
-        <svg
-          className="w-16 h-16 mx-auto mb-4 text-gray-300"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-          />
-        </svg>
-        <p>No course structure yet</p>
-        <p className="text-sm mt-2">Parse your syllabus to extract course structure</p>
+      <div className="text-center py-16 bg-butter/10 rounded-xl border-2 border-dashed border-butter/30">
+        <div className="w-20 h-20 bg-butter/20 rounded-full flex items-center justify-center mx-auto mb-4">
+          <svg
+            className="w-10 h-10 text-butter"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+            />
+          </svg>
+        </div>
+        <p className="font-medium text-black/80 mb-1">no course structure yet.</p>
+        <p className="text-sm text-black/60">
+          Parse your documents to extract the course structure
+        </p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
+      {error && (
+        <div className="bg-coral/20 border-2 border-coral rounded-xl p-4" role="alert">
+          <div className="flex items-start gap-3">
+            <svg className="w-5 h-5 text-coral flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div className="flex-1">
+              <p className="text-sm text-black font-medium">{error}</p>
+            </div>
+            <button
+              onClick={() => setError(null)}
+              className="text-black/40 hover:text-black"
+              aria-label="Dismiss error"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
+
       {units.map((unit, unitIndex) => (
         <div
           key={unit.id}
-          className="border-2 border-black rounded-lg p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+          className="bg-white border-2 border-black/10 rounded-2xl p-6 shadow-lg hover:border-black/20 hover:shadow-xl transition-all"
         >
-          <div className="flex items-start justify-between mb-3">
+          <div className="flex items-start justify-between mb-4">
             <div className="flex-1">
               {editingUnitId === unit.id ? (
                 <div className="flex items-center gap-2">
@@ -264,42 +299,49 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
                     type="text"
                     value={editingTitle}
                     onChange={(e) => setEditingTitle(e.target.value)}
-                    className="flex-1 px-2 py-1 border border-gray-300 rounded"
+                    className="flex-1 px-4 py-2 border-2 border-black/20 rounded-xl focus:outline-none focus:border-black focus:ring-2 focus:ring-black/10"
                     disabled={saving}
+                    aria-label={`Edit ${labels.unitLabel.toLowerCase()} title`}
                   />
                   <button
                     onClick={() => handleSaveUnit(unit.id)}
                     disabled={saving}
-                    className="px-3 py-1 bg-black text-white rounded text-sm hover:bg-gray-800 disabled:opacity-50"
+                    className="px-4 py-2 bg-black text-white rounded-full text-sm font-medium hover:bg-black/80 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                   >
                     Save
                   </button>
                   <button
                     onClick={() => setEditingUnitId(null)}
                     disabled={saving}
-                    className="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50"
+                    className="px-4 py-2 border-2 border-black/20 rounded-full text-sm font-medium hover:bg-black/5 disabled:opacity-50"
                   >
                     Cancel
                   </button>
                 </div>
               ) : (
                 <>
-                  <h3 className="text-lg font-semibold">
-                    {labels.unitLabel} {unit.orderIndex + 1}: {unit.title}
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-xs font-bold text-black/50 uppercase tracking-wide">
+                      {labels.unitLabel} {unit.orderIndex + 1}
+                    </span>
+                  </div>
+                  <h3 className="text-xl font-bold text-black mb-1">
+                    {unit.title}
                   </h3>
                   {unit.description && (
-                    <p className="text-sm text-gray-600 mt-1">{unit.description}</p>
+                    <p className="text-sm text-black/60 mt-2">{unit.description}</p>
                   )}
                 </>
               )}
             </div>
             {editingUnitId !== unit.id && (
-              <div className="flex gap-2">
+              <div className="flex gap-1 ml-4">
                 <button
                   onClick={() => handleReorderUnit(unit.id, 'up')}
                   disabled={unitIndex === 0 || saving}
-                  className="text-gray-600 hover:text-gray-900 p-1 disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="p-2 text-black/40 hover:text-black hover:bg-black/5 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   title="Move up"
+                  aria-label={`Move ${labels.unitLabel.toLowerCase()} up`}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -313,8 +355,9 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
                 <button
                   onClick={() => handleReorderUnit(unit.id, 'down')}
                   disabled={unitIndex === units.length - 1 || saving}
-                  className="text-gray-600 hover:text-gray-900 p-1 disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="p-2 text-black/40 hover:text-black hover:bg-black/5 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   title="Move down"
+                  aria-label={`Move ${labels.unitLabel.toLowerCase()} down`}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -327,8 +370,9 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
                 </button>
                 <button
                   onClick={() => handleEditUnit(unit)}
-                  className="text-gray-600 hover:text-gray-900 p-1"
+                  className="p-2 text-black/40 hover:text-black hover:bg-black/5 rounded-lg transition-colors"
                   title={`Edit ${labels.unitLabel.toLowerCase()}`}
+                  aria-label={`Edit ${labels.unitLabel.toLowerCase()} title`}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -341,8 +385,9 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
                 </button>
                 <button
                   onClick={() => handleDeleteUnit(unit.id, unit.title)}
-                  className="text-gray-600 hover:text-red-600 p-1"
+                  className="p-2 text-black/40 hover:text-coral hover:bg-coral/10 rounded-lg transition-colors"
                   title={`Delete ${labels.unitLabel.toLowerCase()}`}
+                  aria-label={`Delete ${labels.unitLabel.toLowerCase()}`}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -357,11 +402,11 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
             )}
           </div>
 
-          <div className="ml-4 space-y-2">
+          <div className="ml-6 space-y-2">
             {unit.topics.map((topic, topicIndex) => (
               <div
                 key={topic.id}
-                className="flex items-center justify-between p-2 rounded hover:bg-gray-50"
+                className="flex items-center justify-between p-3 rounded-xl hover:bg-black/5 transition-colors"
               >
                 {editingTopicId === topic.id ? (
                   <div className="flex items-center gap-2 flex-1">
@@ -369,20 +414,21 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
                       type="text"
                       value={editingTitle}
                       onChange={(e) => setEditingTitle(e.target.value)}
-                      className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm"
+                      className="flex-1 px-3 py-2 border-2 border-black/20 rounded-xl text-sm focus:outline-none focus:border-black focus:ring-2 focus:ring-black/10"
                       disabled={saving}
+                      aria-label={`Edit ${labels.topicLabel.toLowerCase()} title`}
                     />
                     <button
                       onClick={() => handleSaveTopic(topic.id)}
                       disabled={saving}
-                      className="px-2 py-1 bg-black text-white rounded text-xs hover:bg-gray-800 disabled:opacity-50"
+                      className="px-3 py-1.5 bg-black text-white rounded-full text-xs font-medium hover:bg-black/80 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                     >
                       Save
                     </button>
                     <button
                       onClick={() => setEditingTopicId(null)}
                       disabled={saving}
-                      className="px-2 py-1 border border-gray-300 rounded text-xs hover:bg-gray-50"
+                      className="px-3 py-1.5 border-2 border-black/20 rounded-full text-xs font-medium hover:bg-black/5 disabled:opacity-50"
                     >
                       Cancel
                     </button>
@@ -391,19 +437,20 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
                   <>
                     <a
                       href={`/dashboard/topics/${topic.id}`}
-                      className="flex-1 cursor-pointer hover:text-blue-600"
+                      className="flex-1 cursor-pointer hover:text-black/70 transition-colors"
                     >
-                      <span className="text-sm font-medium">{topic.title}</span>
+                      <span className="text-sm font-semibold text-black">{topic.title}</span>
                       {topic.description && (
-                        <p className="text-xs text-gray-600 mt-0.5">{topic.description}</p>
+                        <p className="text-xs text-black/60 mt-1">{topic.description}</p>
                       )}
                     </a>
-                    <div className="flex gap-2">
+                    <div className="flex gap-1">
                       <button
                         onClick={() => handleReorderTopic(unit.id, topic.id, 'up')}
                         disabled={topicIndex === 0 || saving}
-                        className="text-gray-600 hover:text-gray-900 p-1 disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="p-1.5 text-black/40 hover:text-black hover:bg-black/5 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                         title="Move up"
+                        aria-label={`Move ${labels.topicLabel.toLowerCase()} up`}
                       >
                         <svg
                           className="w-3 h-3"
@@ -422,8 +469,9 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
                       <button
                         onClick={() => handleReorderTopic(unit.id, topic.id, 'down')}
                         disabled={topicIndex === unit.topics.length - 1 || saving}
-                        className="text-gray-600 hover:text-gray-900 p-1 disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="p-1.5 text-black/40 hover:text-black hover:bg-black/5 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                         title="Move down"
+                        aria-label={`Move ${labels.topicLabel.toLowerCase()} down`}
                       >
                         <svg
                           className="w-3 h-3"
@@ -441,8 +489,9 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
                       </button>
                       <button
                         onClick={() => handleEditTopic(topic)}
-                        className="text-gray-600 hover:text-gray-900 p-1"
+                        className="p-1.5 text-black/40 hover:text-black hover:bg-black/5 rounded-lg transition-colors"
                         title={`Edit ${labels.topicLabel.toLowerCase()}`}
+                        aria-label={`Edit ${labels.topicLabel.toLowerCase()} title`}
                       >
                         <svg
                           className="w-3 h-3"
@@ -460,8 +509,9 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
                       </button>
                       <button
                         onClick={() => handleDeleteTopic(topic.id, topic.title)}
-                        className="text-gray-600 hover:text-red-600 p-1"
+                        className="p-1.5 text-black/40 hover:text-coral hover:bg-coral/10 rounded-lg transition-colors"
                         title={`Delete ${labels.topicLabel.toLowerCase()}`}
+                        aria-label={`Delete ${labels.topicLabel.toLowerCase()}`}
                       >
                         <svg
                           className="w-3 h-3"
@@ -484,20 +534,21 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
             ))}
 
             {addingTopicToUnit === unit.id ? (
-              <div className="flex items-center gap-2 p-2">
+              <div className="flex items-center gap-2 p-3 bg-sky/10 rounded-xl border-2 border-dashed border-sky/30">
                 <input
                   type="text"
                   value={newItemTitle}
                   onChange={(e) => setNewItemTitle(e.target.value)}
                   placeholder={`${labels.topicLabel} title...`}
-                  className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm"
+                  className="flex-1 px-3 py-2 border-2 border-black/20 rounded-xl text-sm focus:outline-none focus:border-black focus:ring-2 focus:ring-black/10"
                   disabled={saving}
                   autoFocus
+                  aria-label={`New ${labels.topicLabel.toLowerCase()} title`}
                 />
                 <button
                   onClick={() => handleAddTopic(unit.id)}
                   disabled={saving || !newItemTitle.trim()}
-                  className="px-2 py-1 bg-black text-white rounded text-xs hover:bg-gray-800 disabled:opacity-50"
+                  className="px-4 py-2 bg-black text-white rounded-full text-xs font-medium hover:bg-black/80 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
                   Add
                 </button>
@@ -507,7 +558,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
                     setNewItemTitle('');
                   }}
                   disabled={saving}
-                  className="px-2 py-1 border border-gray-300 rounded text-xs hover:bg-gray-50"
+                  className="px-4 py-2 border-2 border-black/20 rounded-full text-xs font-medium hover:bg-black/5 disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -515,7 +566,8 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
             ) : (
               <button
                 onClick={() => setAddingTopicToUnit(unit.id)}
-                className="ml-2 text-sm text-gray-600 hover:text-gray-900 flex items-center gap-1"
+                className="ml-3 mt-2 text-sm text-black/60 hover:text-black flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-black/5 transition-colors"
+                aria-label={`Add ${labels.topicLabel.toLowerCase()} to this ${labels.unitLabel.toLowerCase()}`}
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -533,21 +585,22 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
       ))}
 
       {addingUnit ? (
-        <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
-          <div className="flex items-center gap-2">
+        <div className="border-2 border-dashed border-black/20 rounded-2xl p-6 bg-mint/10">
+          <div className="flex items-center gap-3">
             <input
               type="text"
               value={newItemTitle}
               onChange={(e) => setNewItemTitle(e.target.value)}
               placeholder={`${labels.unitLabel} title...`}
-              className="flex-1 px-3 py-2 border border-gray-300 rounded"
+              className="flex-1 px-4 py-3 border-2 border-black/20 rounded-xl focus:outline-none focus:border-black focus:ring-2 focus:ring-black/10"
               disabled={saving}
               autoFocus
+              aria-label={`New ${labels.unitLabel.toLowerCase()} title`}
             />
             <button
               onClick={handleAddUnit}
               disabled={saving || !newItemTitle.trim()}
-              className="px-4 py-2 bg-black text-white rounded text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+              className="px-6 py-3 bg-black text-white rounded-full text-sm font-medium hover:bg-black/80 disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-105"
             >
               Add {labels.unitLabel}
             </button>
@@ -557,7 +610,7 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
                 setNewItemTitle('');
               }}
               disabled={saving}
-              className="px-4 py-2 border border-gray-300 rounded text-sm hover:bg-gray-50"
+              className="px-6 py-3 border-2 border-black/20 rounded-full text-sm font-medium hover:bg-black/5 disabled:opacity-50"
             >
               Cancel
             </button>
@@ -566,7 +619,8 @@ export function CourseStructure({ courseId, initialUnits, documentType, onRefres
       ) : (
         <button
           onClick={() => setAddingUnit(true)}
-          className="w-full border-2 border-dashed border-gray-300 rounded-lg p-4 text-gray-600 hover:text-gray-900 hover:border-gray-400 transition-colors flex items-center justify-center gap-2"
+          className="w-full border-2 border-dashed border-black/20 rounded-2xl p-6 text-black/60 hover:text-black hover:border-black/40 hover:bg-black/5 transition-all flex items-center justify-center gap-2 font-medium"
+          aria-label={`Add new ${labels.unitLabel.toLowerCase()}`}
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path

@@ -1,29 +1,79 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-:root {
-  --background: #fafaf9;
-  --foreground: #0a0a0a;
-  --accent-cream: #f5f3ed;
-  --accent-blue: #a8c5da;
-  --accent-pink: #f4c2c2;
-  --accent-green: #c3d6c7;
+@theme {
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-caveat);
+  
+  --color-sky: #CDEEFF;
+  --color-mint: #D5F2E1;
+  --color-lavender: #E9D9FF;
+  --color-peach: #FFE0C7;
+  --color-butter: #FFF0A8;
+  --color-coral: #FFB7B0;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #fafaf9;
-    --accent-cream: #2a2a26;
-    --accent-blue: #3a4f5e;
-    --accent-pink: #5e3a3a;
-    --accent-green: #3a4a3e;
-  }
+:root {
+  --background: #ffffff;
+  --foreground: #0a0a0a;
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: var(--font-sans);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+/* Smooth scroll behavior for anchor links */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Custom animations for Tailwind v4 */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-20px); }
+}
+
+@keyframes fadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes fadeInUp {
+  0% { 
+    opacity: 0; 
+    transform: translateY(20px); 
+  }
+  100% { 
+    opacity: 1; 
+    transform: translateY(0); 
+  }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float 6s ease-in-out 1s infinite;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.6s ease-out;
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.6s ease-out;
 }

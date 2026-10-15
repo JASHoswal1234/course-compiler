@@ -8,12 +8,13 @@ interface CourseDetailHeaderProps {
 export function CourseDetailHeader({ course }: CourseDetailHeaderProps) {
   return (
     <div>
+      {/* Breadcrumb */}
       <Link
         href="/dashboard"
-        className="inline-flex items-center text-sm text-gray-600 hover:text-black mb-4"
+        className="inline-flex items-center text-sm text-black/60 hover:text-black mb-6 transition-colors group"
       >
         <svg
-          className="w-4 h-4 mr-1"
+          className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -25,16 +26,19 @@ export function CourseDetailHeader({ course }: CourseDetailHeaderProps) {
             d="M15 19l-7-7 7-7"
           />
         </svg>
-        Back to Dashboard
+        Back to Courses
       </Link>
 
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-4xl font-bold mb-2">{course.title}</h1>
-          {course.description && (
-            <p className="text-gray-600 max-w-3xl">{course.description}</p>
-          )}
-        </div>
+      {/* Header */}
+      <div>
+        <h1 className="text-5xl sm:text-6xl font-display font-bold mb-4">
+          {course.title}
+        </h1>
+        {course.description && (
+          <p className="text-xl text-black/70 max-w-3xl leading-relaxed">
+            {course.description}
+          </p>
+        )}
       </div>
     </div>
   );

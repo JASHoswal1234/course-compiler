@@ -52,20 +52,42 @@ export function CreateCourseModal({ onClose, onCourseCreated }: CreateCourseModa
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg border-2 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] w-full max-w-md">
-        <div className="p-6">
-          <h2 className="text-2xl font-bold mb-4">Create New Course</h2>
+    <div 
+      className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-course-title"
+    >
+      <div className="bg-white rounded-2xl border-2 border-black/10 shadow-2xl w-full max-w-lg">
+        <div className="p-8">
+          <div className="flex items-center justify-between mb-6">
+            <h2 id="create-course-title" className="text-3xl font-display font-bold">create a course.</h2>
+            <button
+              onClick={onClose}
+              disabled={loading}
+              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/5 transition-colors disabled:opacity-50"
+              aria-label="Close dialog"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             {error && (
-              <div className="bg-red-50 border-2 border-red-500 text-red-700 p-3 rounded">
-                {error}
+              <div className="bg-coral/20 border-2 border-coral rounded-xl text-black p-4" role="alert">
+                <div className="flex items-start gap-3">
+                  <svg className="w-5 h-5 text-coral flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <p className="text-sm font-medium flex-1">{error}</p>
+                </div>
               </div>
             )}
 
             <div>
-              <label htmlFor="title" className="block text-sm font-medium mb-2">
+              <label htmlFor="title" className="block text-sm font-semibold mb-2">
                 Course Title *
               </label>
               <input
@@ -75,13 +97,16 @@ export function CreateCourseModal({ onClose, onCourseCreated }: CreateCourseModa
                 onChange={(e) => setTitle(e.target.value)}
                 required
                 maxLength={200}
-                className="w-full px-3 py-2 border-2 border-black rounded-md focus:outline-none focus:ring-2 focus:ring-black"
+                disabled={loading}
+                className="w-full px-4 py-3 border-2 border-black/20 rounded-xl focus:outline-none focus:border-black focus:ring-2 focus:ring-black/10 transition-colors disabled:opacity-50 disabled:bg-black/5"
                 placeholder="e.g., Operating Systems"
+                aria-required="true"
+                aria-invalid={error && !title.trim() ? "true" : "false"}
               />
             </div>
 
             <div>
-              <label htmlFor="subject" className="block text-sm font-medium mb-2">
+              <label htmlFor="subject" className="block text-sm font-semibold mb-2">
                 Subject
               </label>
               <input
@@ -90,13 +115,14 @@ export function CreateCourseModal({ onClose, onCourseCreated }: CreateCourseModa
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 maxLength={100}
-                className="w-full px-3 py-2 border-2 border-black rounded-md focus:outline-none focus:ring-2 focus:ring-black"
+                disabled={loading}
+                className="w-full px-4 py-3 border-2 border-black/20 rounded-xl focus:outline-none focus:border-black focus:ring-2 focus:ring-black/10 transition-colors disabled:opacity-50 disabled:bg-black/5"
                 placeholder="e.g., Computer Science"
               />
             </div>
 
             <div>
-              <label htmlFor="description" className="block text-sm font-medium mb-2">
+              <label htmlFor="description" className="block text-sm font-semibold mb-2">
                 Description
               </label>
               <textarea
@@ -104,8 +130,9 @@ export function CreateCourseModal({ onClose, onCourseCreated }: CreateCourseModa
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 maxLength={1000}
-                rows={3}
-                className="w-full px-3 py-2 border-2 border-black rounded-md focus:outline-none focus:ring-2 focus:ring-black resize-none"
+                rows={4}
+                disabled={loading}
+                className="w-full px-4 py-3 border-2 border-black/20 rounded-xl focus:outline-none focus:border-black focus:ring-2 focus:ring-black/10 transition-colors resize-none disabled:opacity-50 disabled:bg-black/5"
                 placeholder="Optional description of your course"
               />
             </div>
@@ -115,14 +142,14 @@ export function CreateCourseModal({ onClose, onCourseCreated }: CreateCourseModa
                 type="button"
                 onClick={onClose}
                 disabled={loading}
-                className="flex-1 px-4 py-2 border-2 border-black rounded-md font-medium hover:bg-gray-50 transition-colors disabled:opacity-50"
+                className="flex-1 px-6 py-3 border-2 border-black/20 rounded-full font-medium hover:bg-black/5 transition-colors disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading || !title.trim()}
-                className="flex-1 bg-black text-white px-4 py-2 rounded-md font-medium hover:bg-gray-800 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+                className="flex-1 bg-black text-white px-6 py-3 rounded-full font-medium hover:bg-black/80 transition-all disabled:bg-black/30 disabled:cursor-not-allowed"
               >
                 {loading ? "Creating..." : "Create Course"}
               </button>

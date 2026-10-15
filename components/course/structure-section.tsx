@@ -53,15 +53,23 @@ export function StructureSection({
   }, [courseId]);
 
   return (
-    <div className="bg-white rounded-lg border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-xl font-semibold">Course Structure</h3>
+    <div className="bg-white rounded-2xl border-2 border-black/10 shadow-lg p-8">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h3 className="text-2xl font-display font-bold mb-1">course structure.</h3>
+          <p className="text-sm text-black/60">
+            {units.length > 0 
+              ? `${units.length} sections, ${units.reduce((sum, u) => sum + u.topics.length, 0)} topics`
+              : 'Parse documents to extract structure'
+            }
+          </p>
+        </div>
         <div className="flex items-center gap-2">
           {units.length > 0 && (
             <button
               onClick={refreshStructure}
               disabled={refreshing}
-              className="text-sm text-gray-600 hover:text-gray-900 transition-colors disabled:opacity-50"
+              className="text-black/50 hover:text-black transition-colors disabled:opacity-50 p-2 rounded-lg hover:bg-black/5"
               title="Refresh structure"
             >
               <svg
